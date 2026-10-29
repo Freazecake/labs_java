@@ -1,0 +1,38 @@
+[
+  {
+    "type": "Kamaz",
+    "model": "5490",
+    "enginePower": 400.0,
+    "maxSpeed": 90,
+    "productionDate": "05.05.2018",
+    "price": 75000.0,
+    "id": 4
+  },
+  {
+    "type": "MAN",
+    "model": "TGX",
+    "enginePower": 540.0,
+    "maxSpeed": 100,
+    "productionDate": "20.06.2019",
+    "price": 98000.0,
+    "id": 2
+  },
+  {
+    "type": "Scania",
+    "model": "R500",
+    "enginePower": 500.0,
+    "maxSpeed": 110,
+    "productionDate": "10.01.2021",
+    "price": 115000.0,
+    "id": 3
+  },
+  {
+    "type": "Volvo",
+    "model": "FH16",
+    "enginePower": 750.0,
+    "maxSpeed": 120,
+    "productionDate": "15.03.2020",
+    "price": 120000.0,
+    "id": 1
+  }
+]

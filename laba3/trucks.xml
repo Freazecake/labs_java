@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<trucks>
+  <truck id="4">
+    <type>Kamaz</type>
+    <model>5490</model>
+    <enginePower>400.0</enginePower>
+    <maxSpeed>90</maxSpeed>
+    <productionDate>05.05.2018</productionDate>
+    <price>75000.0</price>
+  </truck>
+  <truck id="2">
+    <type>MAN</type>
+    <model>TGX</model>
+    <enginePower>540.0</enginePower>
+    <maxSpeed>100</maxSpeed>
+    <productionDate>20.06.2019</productionDate>
+    <price>98000.0</price>
+  </truck>
+  <truck id="3">
+    <type>Scania</type>
+    <model>R500</model>
+    <enginePower>500.0</enginePower>
+    <maxSpeed>110</maxSpeed>
+    <productionDate>10.01.2021</productionDate>
+    <price>115000.0</price>
+  </truck>
+  <truck id="1">
+    <type>Volvo</type>
+    <model>FH16</model>
+    <enginePower>750.0</enginePower>
+    <maxSpeed>120</maxSpeed>
+    <productionDate>15.03.2020</productionDate>
+    <price>120000.0</price>
+  </truck>
+</trucks>
