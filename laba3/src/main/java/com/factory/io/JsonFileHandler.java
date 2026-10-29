@@ -44,11 +44,23 @@ public class JsonFileHandler {
         File f = new File(fileName);
         if (!f.exists())
             return new ArrayList<>();
-        Type type = new TypeToken<List<Truck>>() {
-        }.getType();
         try (Reader r = Files.newBufferedReader(f.toPath(), StandardCharsets.UTF_8)) {
-            List<Truck> result = createGson().fromJson(r, type);
+            List<Truck> result = createGson().fromJson(r, truckListType());
             return result != null ? result : new ArrayList<>();
         }
+    }
+
+    public static String toJsonString(List<Truck> trucks) {
+        return createGson().toJson(trucks);
+    }
+
+    public static List<Truck> fromJsonString(String json) {
+        List<Truck> result = createGson().fromJson(json, truckListType());
+        return result != null ? result : new ArrayList<>();
+    }
+
+    private static Type truckListType() {
+        return new TypeToken<List<Truck>>() {
+        }.getType();
     }
 }

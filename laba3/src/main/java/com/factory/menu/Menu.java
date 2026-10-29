@@ -1,8 +1,10 @@
 package com.factory.menu;
 
+import com.factory.io.EncFileHandler;
 import com.factory.io.JsonFileHandler;
 import com.factory.io.TxtFileHandler;
 import com.factory.io.XmlFileHandler;
+import com.factory.io.XmlStaxFileHandler;
 import com.factory.model.Truck;
 import com.factory.storage.ListStorage;
 import com.factory.storage.MapStorage;
@@ -21,6 +23,7 @@ public class Menu {
     private static final String TXT_FILE = "trucks.txt";
     private static final String XML_FILE = "trucks.xml";
     private static final String JSON_FILE = "trucks.json";
+    private static final String ENC_FILE = "trucks.enc";
     private static final String ZIP_FILE = "trucks.zip";
     private static final String ADMIN_PASSWORD_HASH = "21232f297a57a5a743894a0e4a801fc3";
 
@@ -34,6 +37,12 @@ public class Menu {
     }
 
     public void show() {
+        System.out.print("Пароль администратора: ");
+        String password = scanner.nextLine();
+        if (!Encryptor.md5(password).equals(ADMIN_PASSWORD_HASH)) {
+            System.out.println("Неверный пароль");
+            return;
+        }
         while (true) {
             printMenu();
             String choice = scanner.nextLine().trim();
@@ -76,10 +85,10 @@ public class Menu {
                         loadJson();
                         break;
                     case "13":
-                        demoEncryption();
+                        saveEnc();
                         break;
                     case "14":
-                        adminLogin();
+                        loadEnc();
                         break;
                     case "15":
                         archiveData();
@@ -106,12 +115,12 @@ public class Menu {
         System.out.println("6. Сортировка");
         System.out.println("7. Сохранить в TXT");
         System.out.println("8. Загрузить из TXT");
-        System.out.println("9. Сохранить в XML");
-        System.out.println("10. Загрузить из XML");
+        System.out.println("9. Сохранить в XML (DOM/StAX)");
+        System.out.println("10. Загрузить из XML (DOM/StAX)");
         System.out.println("11. Сохранить в JSON");
         System.out.println("12. Загрузить из JSON");
-        System.out.println("13. Демо шифрования (MD5+AES)");
-        System.out.println("14. Вход администратора");
+        System.out.println("13. Сохранить в .enc");
+        System.out.println("14. Загрузить из .enc");
         System.out.println("15. Архивировать данные (zip)");
         System.out.println("0. Выход");
         System.out.print("Выбор: ");
@@ -296,13 +305,42 @@ public class Menu {
     }
 
     private void saveXml() throws Exception {
+        String tech = askXmlTechnology();
+        if (tech == null)
+            return;
         String file = askFileName("Имя файла для XML", XML_FILE);
+        if ("stax".equals(tech))
+            XmlStaxFileHandler.writeToXmlStax(file, listStorage.getAll());
+        else
         XmlFileHandler.writeToXml(file, listStorage.getAll());
         System.out.println("Сохранено в " + file);
     }
 
     private void loadXml() throws Exception {
-        reloadStorages(XmlFileHandler.readFromXml(XML_FILE));
+        String tech = askXmlTechnology();
+        if (tech == null)
+            return;
+        List<Truck> loaded = "stax".equals(tech)
+                ? XmlStaxFileHandler.readFromXmlStax(XML_FILE)
+                : XmlFileHandler.readFromXml(XML_FILE);
+        reloadStorages(loaded);
+    }
+
+    private String askXmlTechnology() {
+        System.out.println("Выберите технологию для работы с XML:");
+        System.out.println("1. DOM (XmlFileHandler)");
+        System.out.println("2. StAX (XmlStaxFileHandler)");
+        System.out.print("Выбор: ");
+        String choice = scanner.nextLine().trim();
+        switch (choice) {
+            case "1":
+                return "dom";
+            case "2":
+                return "stax";
+            default:
+                System.out.println("Неверный выбор");
+                return null;
+        }
     }
 
     private void saveJson() throws Exception {
@@ -325,27 +363,14 @@ public class Menu {
         System.out.println("Загружено: " + trucks.size());
     }
 
-    private void demoEncryption() throws Exception {
-        System.out.print("Строка для MD5: ");
-        System.out.println("MD5: " + Encryptor.md5(scanner.nextLine()));
-
-        System.out.print("Ключ AES: ");
-        String key = scanner.nextLine();
-        System.out.print("Данные для AES: ");
-        String data = scanner.nextLine();
-        String enc = Encryptor.encrypt(data, key);
-        System.out.println("Зашифровано: " + enc);
-        System.out.println("Расшифровано: " + Encryptor.decrypt(enc, key));
+    private void saveEnc() throws Exception {
+        String file = askFileName("Имя файла для .enc", ENC_FILE);
+        EncFileHandler.writeToEnc(file, listStorage.getAll());
+        System.out.println("Сохранено в " + file);
     }
 
-    private void adminLogin() {
-        System.out.print("Пароль администратора: ");
-        String pwd = scanner.nextLine();
-        if (Encryptor.md5(pwd).equals(ADMIN_PASSWORD_HASH)) {
-            System.out.println("Доступ разрешён");
-        } else {
-            System.out.println("Неверный пароль (подсказка: admin)");
-        }
+    private void loadEnc() throws Exception {
+        reloadStorages(EncFileHandler.readFromEnc(ENC_FILE));
     }
 
     private void archiveData() throws Exception {
