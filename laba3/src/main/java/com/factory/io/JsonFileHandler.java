@@ -1,11 +1,12 @@
 package com.factory.io;
 
 import com.factory.model.Truck;
+import com.factory.util.ParallelExecutor;
 import com.google.gson.*;
-import com.google.gson.reflect.TypeToken;
 
-import java.io.*;
-import java.lang.reflect.Type;
+import java.io.File;
+import java.io.IOException;
+import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -13,19 +14,21 @@ import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
+import java.util.Objects;
 
 public class JsonFileHandler {
-    private static final SimpleDateFormat SDF = new SimpleDateFormat("dd.MM.yyyy");
+    private static final ThreadLocal<SimpleDateFormat> SDF =
+            ThreadLocal.withInitial(() -> new SimpleDateFormat("dd.MM.yyyy"));
 
     private static Gson createGson() {
         return new GsonBuilder()
                 .registerTypeAdapter(Date.class,
                         (JsonSerializer<Date>) (src, type,
-                                ctx) -> new JsonPrimitive(src == null ? "" : SDF.format(src)))
+                                ctx) -> new JsonPrimitive(src == null ? "" : SDF.get().format(src)))
                 .registerTypeAdapter(Date.class, (JsonDeserializer<Date>) (json, type, ctx) -> {
                     try {
                         String s = json.getAsString();
-                        return (s == null || s.isEmpty()) ? null : SDF.parse(s);
+                        return (s == null || s.isEmpty()) ? null : SDF.get().parse(s);
                     } catch (Exception e) {
                         return null;
                     }
@@ -44,10 +47,8 @@ public class JsonFileHandler {
         File f = new File(fileName);
         if (!f.exists())
             return new ArrayList<>();
-        try (Reader r = Files.newBufferedReader(f.toPath(), StandardCharsets.UTF_8)) {
-            List<Truck> result = createGson().fromJson(r, truckListType());
-            return result != null ? result : new ArrayList<>();
-        }
+        String content = Files.readString(f.toPath(), StandardCharsets.UTF_8);
+        return fromJsonString(content);
     }
 
     public static String toJsonString(List<Truck> trucks) {
@@ -55,12 +56,33 @@ public class JsonFileHandler {
     }
 
     public static List<Truck> fromJsonString(String json) {
-        List<Truck> result = createGson().fromJson(json, truckListType());
-        return result != null ? result : new ArrayList<>();
-    }
+        if (json == null || json.isBlank())
+            return new ArrayList<>();
+        JsonElement root;
+        try {
+            root = JsonParser.parseString(json);
+        } catch (Exception e) {
+            System.err.println("Ошибка разбора JSON: " + e.getMessage());
+            return new ArrayList<>();
+        }
+        if (root == null || !root.isJsonArray())
+            return new ArrayList<>();
 
-    private static Type truckListType() {
-        return new TypeToken<List<Truck>>() {
-        }.getType();
+        List<JsonElement> elements = new ArrayList<>();
+        for (JsonElement element : root.getAsJsonArray()) {
+            elements.add(element);
+        }
+
+        Gson gson = createGson();
+        List<Truck> results = ParallelExecutor.map(elements, element -> {
+            try {
+                return gson.fromJson(element, Truck.class);
+            } catch (Exception e) {
+                System.err.println("Ошибка JSON-элемента: " + e.getMessage());
+                return null;
+            }
+        });
+        results.removeIf(Objects::isNull);
+        return results;
     }
 }

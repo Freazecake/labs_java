@@ -18,15 +18,6 @@
     "id": 2
   },
   {
-    "type": "Scania",
-    "model": "R500",
-    "enginePower": 500.0,
-    "maxSpeed": 110,
-    "productionDate": "10.01.2021",
-    "price": 115000.0,
-    "id": 3
-  },
-  {
     "type": "Volvo",
     "model": "FH16",
     "enginePower": 750.0,
@@ -34,5 +25,23 @@
     "productionDate": "15.03.2020",
     "price": 120000.0,
     "id": 1
+  },
+  {
+    "type": "Scania",
+    "model": "R500",
+    "enginePower": 450.0,
+    "maxSpeed": 322,
+    "productionDate": "10.01.2021",
+    "price": 115000.0,
+    "id": 3
+  },
+  {
+    "type": "Hamvi",
+    "model": "gtx1050",
+    "enginePower": 180.0,
+    "maxSpeed": 200,
+    "productionDate": "12.05.2008",
+    "price": 1230.0,
+    "id": 5
   }
 ]

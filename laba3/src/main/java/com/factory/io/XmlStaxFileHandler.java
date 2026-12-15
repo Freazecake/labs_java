@@ -1,6 +1,7 @@
 package com.factory.io;
 
 import com.factory.model.Truck;
+import com.factory.util.ParallelExecutor;
 
 import javax.xml.stream.XMLInputFactory;
 import javax.xml.stream.XMLOutputFactory;
@@ -15,10 +16,17 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 
 public class XmlStaxFileHandler {
-    private static final SimpleDateFormat SDF = new SimpleDateFormat("dd.MM.yyyy");
+    private static final ThreadLocal<SimpleDateFormat> SDF =
+            ThreadLocal.withInitial(() -> new SimpleDateFormat("dd.MM.yyyy"));
+
+    private record RawTruck(int index, String id, Map<String, String> fields) {
+    }
 
     public static void writeToXmlStax(String fileName, List<Truck> trucks) throws Exception {
         XMLOutputFactory factory = XMLOutputFactory.newInstance();
@@ -41,7 +49,7 @@ public class XmlStaxFileHandler {
                     writeElement(writer, "enginePower", String.valueOf(t.getEnginePower()));
                     writeElement(writer, "maxSpeed", String.valueOf(t.getMaxSpeed()));
                     writeElement(writer, "productionDate",
-                            t.getProductionDate() != null ? SDF.format(t.getProductionDate()) : "");
+                            t.getProductionDate() != null ? SDF.get().format(t.getProductionDate()) : "");
                     writeElement(writer, "price", String.valueOf(t.getPrice()));
 
                     writer.writeCharacters("  ");
@@ -69,22 +77,22 @@ public class XmlStaxFileHandler {
     }
 
     public static List<Truck> readFromXmlStax(String fileName) throws Exception {
-        List<Truck> trucks = new ArrayList<>();
         File file = new File(fileName);
         if (!file.exists())
-            return trucks;
+            return new ArrayList<>();
 
         XMLInputFactory factory = XMLInputFactory.newInstance();
         factory.setProperty(XMLInputFactory.SUPPORT_DTD, false);
         factory.setProperty(XMLInputFactory.IS_SUPPORTING_EXTERNAL_ENTITIES, false);
 
+        List<RawTruck> rawTrucks = new ArrayList<>();
         try (InputStream in = Files.newInputStream(file.toPath())) {
             XMLStreamReader reader = factory.createXMLStreamReader(in, "UTF-8");
             try {
-                Truck current = null;
+                String currentId = null;
+                Map<String, String> currentFields = null;
                 String currentTag = null;
                 StringBuilder text = new StringBuilder();
-                boolean valid = true;
                 int index = 0;
 
                 while (reader.hasNext()) {
@@ -92,43 +100,31 @@ public class XmlStaxFileHandler {
                     if (event == XMLStreamConstants.START_ELEMENT) {
                         String name = reader.getLocalName();
                         if ("truck".equals(name)) {
-                            current = new Truck();
-                            valid = true;
+                            currentId = reader.getAttributeValue(null, "id");
+                            currentFields = new HashMap<>();
+                            currentTag = null;
                             text.setLength(0);
-                            String id = reader.getAttributeValue(null, "id");
-                            try {
-                                current.setId(Integer.parseInt(id));
-                            } catch (Exception e) {
-                                System.err.println("Ошибка XML-элемента #" + index
-                                        + ": некорректный id");
-                                valid = false;
-                            }
-                        } else if (current != null) {
+                        } else if (currentFields != null) {
                             currentTag = name;
                             text.setLength(0);
                         }
                     } else if (event == XMLStreamConstants.CHARACTERS
                             || event == XMLStreamConstants.CDATA) {
-                        if (current != null && currentTag != null) {
+                        if (currentFields != null && currentTag != null) {
                             text.append(reader.getText());
                         }
                     } else if (event == XMLStreamConstants.END_ELEMENT) {
                         String name = reader.getLocalName();
                         if ("truck".equals(name)) {
-                            if (current != null && valid) {
-                                trucks.add(current);
+                            if (currentFields != null && currentId != null) {
+                                rawTrucks.add(new RawTruck(index, currentId, currentFields));
                             }
-                            current = null;
-                            currentTag = null;
                             index++;
-                        } else if (current != null && currentTag != null) {
-                            try {
-                                applyField(current, currentTag, text.toString());
-                            } catch (Exception e) {
-                                System.err.println("Ошибка XML-элемента #" + index
-                                        + ": " + e.getMessage());
-                                valid = false;
-                            }
+                            currentId = null;
+                            currentFields = null;
+                            currentTag = null;
+                        } else if (currentFields != null && currentTag != null) {
+                            currentFields.put(currentTag, text.toString());
                             currentTag = null;
                         }
                     }
@@ -137,34 +133,16 @@ public class XmlStaxFileHandler {
                 reader.close();
             }
         }
-        return trucks;
-    }
 
-    private static void applyField(Truck t, String tag, String value) throws Exception {
-        if (value == null)
-            value = "";
-        switch (tag) {
-            case "type":
-                t.setType(value);
-                break;
-            case "model":
-                t.setModel(value);
-                break;
-            case "enginePower":
-                t.setEnginePower(Double.parseDouble(value));
-                break;
-            case "maxSpeed":
-                t.setMaxSpeed(Integer.parseInt(value));
-                break;
-            case "productionDate":
-                if (!value.isEmpty())
-                    t.setProductionDate(SDF.parse(value));
-                break;
-            case "price":
-                t.setPrice(Double.parseDouble(value));
-                break;
-            default:
-                break;
-        }
+        List<Truck> results = ParallelExecutor.map(rawTrucks, raw -> {
+            try {
+                return XmlTruckParser.parse(raw.id(), raw.fields());
+            } catch (Exception e) {
+                System.err.println("Ошибка XML-элемента #" + raw.index() + ": " + e.getMessage());
+                return null;
+            }
+        });
+        results.removeIf(Objects::isNull);
+        return results;
     }
 }

@@ -54,7 +54,7 @@ public final class DataFileManager {
 
     private static volatile DataFileManager instance;
 
-    private File dataFile;
+    private volatile File dataFile;
 
     private DataFileManager(String fileName) {
         connect(fileName);
@@ -94,7 +94,7 @@ public final class DataFileManager {
         return dataFile;
     }
 
-    public synchronized void saveTrucks(List<Truck> trucks, String fileName, DataFormat format)
+    public void saveTrucks(List<Truck> trucks, String fileName, DataFormat format)
             throws Exception {
         connect(fileName);
         switch (format) {
@@ -118,7 +118,7 @@ public final class DataFileManager {
         }
     }
 
-    public synchronized List<Truck> loadTrucks(String fileName, DataFormat format)
+    public List<Truck> loadTrucks(String fileName, DataFormat format)
             throws Exception {
         connect(fileName);
         switch (format) {
@@ -137,17 +137,19 @@ public final class DataFileManager {
         }
     }
 
-    public synchronized List<Truck> loadTrucks() {
+    public List<Truck> loadTrucks() {
+        File current = dataFile;
         try {
-            return loadTrucks(dataFile.getPath(), DataFormat.TXT);
+            return loadTrucks(current.getPath(), DataFormat.TXT);
         } catch (Exception e) {
             throw new IllegalStateException("Ошибка загрузки данных: " + e.getMessage(), e);
         }
     }
 
-    public synchronized void saveTrucks(List<Truck> trucks) {
+    public void saveTrucks(List<Truck> trucks) {
+        File current = dataFile;
         try {
-            saveTrucks(trucks, dataFile.getPath(), DataFormat.TXT);
+            saveTrucks(trucks, current.getPath(), DataFormat.TXT);
         } catch (Exception e) {
             throw new IllegalStateException("Ошибка сохранения данных: " + e.getMessage(), e);
         }

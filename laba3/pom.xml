@@ -42,7 +42,7 @@
                 <configuration>
                     <archive>
                         <manifest>
-                            <mainClass>com.factory.Main</mainClass>
+                            <mainClass>com.factory.gui.MainApp</mainClass>
                         </manifest>
                     </archive>
                 </configuration>

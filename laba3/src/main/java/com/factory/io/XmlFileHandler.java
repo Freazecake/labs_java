@@ -1,6 +1,7 @@
 package com.factory.io;
 
 import com.factory.model.Truck;
+import com.factory.util.ParallelExecutor;
 import org.w3c.dom.*;
 
 import javax.xml.parsers.DocumentBuilder;
@@ -17,10 +18,18 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Date;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 
 public class XmlFileHandler {
-    private static final SimpleDateFormat SDF = new SimpleDateFormat("dd.MM.yyyy");
+    private static final ThreadLocal<SimpleDateFormat> SDF =
+            ThreadLocal.withInitial(() -> new SimpleDateFormat("dd.MM.yyyy"));
+
+    private record RawTruck(int index, String id, Map<String, String> fields) {
+    }
 
     public static void writeToXml(String fileName, List<Truck> trucks) throws Exception {
         DocumentBuilderFactory dbf = DocumentBuilderFactory.newInstance();
@@ -38,7 +47,7 @@ public class XmlFileHandler {
             append(doc, el, "enginePower", String.valueOf(t.getEnginePower()));
             append(doc, el, "maxSpeed", String.valueOf(t.getMaxSpeed()));
             append(doc, el, "productionDate",
-                    t.getProductionDate() != null ? SDF.format(t.getProductionDate()) : "");
+                    t.getProductionDate() != null ? SDF.get().format(t.getProductionDate()) : "");
             append(doc, el, "price", String.valueOf(t.getPrice()));
             root.appendChild(el);
         }
@@ -60,9 +69,9 @@ public class XmlFileHandler {
     }
 
     public static List<Truck> readFromXml(String fileName) throws Exception {
-        List<Truck> trucks = new ArrayList<>();
         File file = new File(fileName);
-        if (!file.exists()) return trucks;
+        if (!file.exists())
+            return new ArrayList<>();
 
         DocumentBuilderFactory dbf = DocumentBuilderFactory.newInstance();
         DocumentBuilder db = dbf.newDocumentBuilder();
@@ -70,26 +79,32 @@ public class XmlFileHandler {
         doc.getDocumentElement().normalize();
 
         NodeList list = doc.getElementsByTagName("truck");
+        List<RawTruck> rawTrucks = new ArrayList<>();
         for (int i = 0; i < list.getLength(); i++) {
             Node node = list.item(i);
-            if (node.getNodeType() != Node.ELEMENT_NODE) continue;
+            if (node.getNodeType() != Node.ELEMENT_NODE)
+                continue;
             Element el = (Element) node;
-            try {
-                Truck t = new Truck();
-                t.setId(Integer.parseInt(el.getAttribute("id")));
-                t.setType(getText(el, "type"));
-                t.setModel(getText(el, "model"));
-                t.setEnginePower(Double.parseDouble(getText(el, "enginePower")));
-                t.setMaxSpeed(Integer.parseInt(getText(el, "maxSpeed")));
-                String dateStr = getText(el, "productionDate");
-                if (!dateStr.isEmpty()) t.setProductionDate(SDF.parse(dateStr));
-                t.setPrice(Double.parseDouble(getText(el, "price")));
-                trucks.add(t);
-            } catch (Exception e) {
-                System.err.println("Ошибка XML-элемента #" + i + ": " + e.getMessage());
-            }
+            Map<String, String> fields = new HashMap<>();
+            fields.put("type", getText(el, "type"));
+            fields.put("model", getText(el, "model"));
+            fields.put("enginePower", getText(el, "enginePower"));
+            fields.put("maxSpeed", getText(el, "maxSpeed"));
+            fields.put("productionDate", getText(el, "productionDate"));
+            fields.put("price", getText(el, "price"));
+            rawTrucks.add(new RawTruck(i, el.getAttribute("id"), fields));
         }
-        return trucks;
+
+        List<Truck> results = ParallelExecutor.map(rawTrucks, raw -> {
+            try {
+                return XmlTruckParser.parse(raw.id(), raw.fields());
+            } catch (Exception e) {
+                System.err.println("Ошибка XML-элемента #" + raw.index() + ": " + e.getMessage());
+                return null;
+            }
+        });
+        results.removeIf(Objects::isNull);
+        return results;
     }
 
     private static String getText(Element el, String tag) {
