@@ -7,15 +7,9 @@ import java.io.File;
 import java.io.IOException;
 import java.util.List;
 
-/**
- * Singleton для первоначального подключения и доступа к файлу данных.
- */
 public final class DataFileManager {
     public static final String DEFAULT_FILE = "trucks.txt";
 
-    /**
-     * Форматы хранения данных, поддерживаемые менеджером.
-     */
     public enum DataFormat {
         TXT("TXT", "trucks.txt"),
         XML_DOM("XML (DOM)", "trucks.xml"),

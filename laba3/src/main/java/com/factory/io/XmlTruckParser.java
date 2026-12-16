@@ -5,9 +5,6 @@ import com.factory.model.Truck;
 import java.text.SimpleDateFormat;
 import java.util.Map;
 
-/**
- * Преобразование извлечённых из XML полей в объект Truck.
- */
 final class XmlTruckParser {
     private static final ThreadLocal<SimpleDateFormat> SDF =
             ThreadLocal.withInitial(() -> new SimpleDateFormat("dd.MM.yyyy"));

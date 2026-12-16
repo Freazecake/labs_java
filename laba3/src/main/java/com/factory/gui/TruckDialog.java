@@ -10,9 +10,6 @@ import java.awt.*;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 
-/**
- * Диалоговое окно добавления/редактирования грузовика.
- */
 public class TruckDialog extends JDialog {
     private static final SimpleDateFormat SDF = new SimpleDateFormat("dd.MM.yyyy");
 

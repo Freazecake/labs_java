@@ -12,9 +12,6 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
 
-/**
- * Сервис фоновых операций чтения/записи данных.
- */
 public class FileTaskService implements AutoCloseable {
     private final AtomicInteger threadCounter = new AtomicInteger(1);
     private final ExecutorService executor = Executors.newFixedThreadPool(4, runnable -> {

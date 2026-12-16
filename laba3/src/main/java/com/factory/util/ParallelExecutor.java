@@ -9,9 +9,6 @@ import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Function;
 
-/**
- * Небольшой пул потоков для параллельной обработки элементов данных.
- */
 public final class ParallelExecutor {
     private static final AtomicInteger THREAD_COUNTER = new AtomicInteger(1);
     private static final int THREAD_COUNT = Math.max(2,

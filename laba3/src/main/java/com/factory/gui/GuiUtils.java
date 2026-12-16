@@ -10,9 +10,6 @@ public final class GuiUtils {
     private GuiUtils() {
     }
 
-    /**
-     * Рекурсивно задаёт компонентам шрифт базового размера.
-     */
     public static void scaleFonts(Component component, float baseSize) {
         Font current = component.getFont();
         if (current != null) {
